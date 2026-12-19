@@ -113,10 +113,10 @@ function parseLocal(text) {
   const lower = text.toLowerCase();
   const amount = parseAmount(lower);
   if (!amount) return null;
-  const income = /\b(masuk|gaji|terima|dapat|dikirimi|kiriman|transfer masuk|bonus|beasiswa|jualan|pendapatan|penghasilan|dari ibu|dari ayah|dari orang tua)\b/.test(lower);
+  const income = /\b(masuk|tambah|nambah|ditambah|tambahin|gaji|terima|dapat|dikirimi|kiriman|transfer masuk|bonus|beasiswa|jualan|pendapatan|penghasilan|top ?up|isi saldo|nabung|dari ibu|dari ayah|dari orang tua)\b/.test(lower);
   const category = income ? "pemasukan" : (CATEGORIES.find(([, re]) => re.test(lower))?.[0] || "lain-lain");
   let note = lower.replace(amount.raw, " ")
-    .replace(/\b(keluar|masuk|bayar|beli|untuk|catat|tolong|rp)\b/g, " ")
+    .replace(/\b(keluar|masuk|tambah|nambah|ditambah|tambahin|uang|bayar|beli|untuk|catat|tolong|rp)\b/g, " ")
     .replace(/\s+/g, " ").trim();
   if (!note) note = category;
   return { type: income ? "masuk" : "keluar", amount: amount.value, category, note };
