@@ -241,6 +241,11 @@ module.exports = async (req, res) => {
       const cq = update.callback_query;
       const chatId = cq.message?.chat?.id;
       const userId = cq.from?.id;
+      const ownerLock = (process.env.OWNER_TELEGRAM_ID || "").trim();
+      if (ownerLock && String(userId) !== ownerLock) {
+        await telegram("answerCallbackQuery", { callback_query_id: cq.id, text: "Bot ini pribadi." });
+        return res.status(200).json({ ok: true });
+      }
       await telegram("answerCallbackQuery", { callback_query_id: cq.id });
       if (String(cq.data).startsWith("batal:")) {
         const id = String(cq.data).slice(6);
@@ -265,6 +270,15 @@ module.exports = async (req, res) => {
     const chatId = message.chat.id;
     const userId = message.from.id;
     let text = String(message.text || "").trim().replace(/^(\/[a-z_]+)@[A-Za-z0-9_]+/i, "$1");
+    if (text === "/id") {
+      await sendMessage(chatId, `ID Telegram kamu: ${userId}`);
+      return res.status(200).json({ ok: true });
+    }
+    const ownerLock = (process.env.OWNER_TELEGRAM_ID || "").trim();
+    if (ownerLock && String(userId) !== ownerLock) {
+      await sendMessage(chatId, "Maaf, bot ini pribadi dan hanya untuk pemiliknya.");
+      return res.status(200).json({ ok: true });
+    }
     await recordUser(message.from);
 
     const menuMap = {
