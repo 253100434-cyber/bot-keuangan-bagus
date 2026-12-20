@@ -22,8 +22,23 @@ module.exports = async (req, res) => {
 
   const usersRaw = await redis(["GET", "catatduit:users"]).catch(() => null);
   const users = usersRaw ? JSON.parse(usersRaw) : {};
+  // Kunci pribadi juga berlaku untuk pengingat malam: kalau OWNER_TELEGRAM_ID
+  // terpasang, hanya pemilik yang dikirimi, bukan semua pengguna tercatat.
+  const ownerLock = (process.env.OWNER_TELEGRAM_ID || "").trim();
+  const recipients = Object.values(users).filter(
+    (user) => !ownerLock || String(user.id) === ownerLock
+  );
+  // Sekali sehari saja per tanggal WIB, supaya endpoint ini tidak bisa
+  // dipicu berulang-ulang untuk mengirim pengingat berkali-kali.
+  const todayKey = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const claimed = await redis([
+    "SET", `catatduit:cron-sent:${todayKey}`, "1", "NX", "EX", "90000",
+  ]).catch(() => null);
+  if (claimed !== "OK") {
+    return res.status(200).json({ ok: true, sent: 0, note: "pengingat hari ini sudah dikirim" });
+  }
   let sent = 0;
-  for (const user of Object.values(users)) {
+  for (const user of recipients) {
     const txRaw = await redis(["GET", `catatduit:txs:${user.id}`]).catch(() => null);
     const txs = txRaw ? JSON.parse(txRaw) : [];
     const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
